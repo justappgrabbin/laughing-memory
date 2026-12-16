@@ -38,3 +38,15 @@ test('only explicit supported local body events are accepted',()=>{
   assert.throws(()=>createOrganismAdventure({...args,bodyContracts:[{sceneId:'entry',choiceId:'eat',events:[{type:'shell',command:'x'}]}]}),/Unsupported/);
   assert.throws(()=>createOrganismAdventure({...args,bodyContracts:[{sceneId:'entry',choiceId:'eat',events:[{type:'feed',food:'missing'}]}]}),/Unsupported/);
 });
+
+test('chart boundary also governs addressed feeding, with exact replay',async()=>{
+  const {AddressedOrganism,exampleAddressFor}=await import('../../extensions/ontological-metabolism/addressed-organism.mjs');
+  const sample=new AddressedOrganism();const address=exampleAddressFor(sample.body.units.find(u=>u.kind==='Lexer'));
+  const contracts=[{sceneId:'entry',choiceId:'eat',events:[{type:'feed-addressed',address,food:'protein',material:'living words'},...Array.from({length:7},()=>({type:'step'}))]}];
+  assert.throws(()=>createOrganismAdventure({...args,bodyContracts:contracts}),/Unsupported/);
+  const config={...args,bodyContracts:contracts,addressedMetabolism:true};
+  const game=createOrganismAdventure(config);const before=game.snapshot();
+  assert.equal(game.choose({agentId:'resident',choiceId:'eat',context:{locked:true}}).applied,false);assert.deepEqual(game.snapshot(),before);
+  const result=game.choose({agentId:'resident',choiceId:'eat'});assert.ok(result.applied);assert.deepEqual(result.body.addressed.packet.address,address);assert.ok(result.body.addressed.accepted>0);
+  const restored=createOrganismAdventure(config);restored.load(game.save());assert.deepEqual(restored.snapshot(),game.snapshot());
+});

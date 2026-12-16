@@ -93,7 +93,7 @@ export class DynamicSwarm extends LiveSwarm {
     for (const u of fired) {                                     // ACT: on the voice's material if it fits, else its own
       const probes = this.primitive(u.kind)?.probes ?? []; tried++;
       const own = probes.length ? probes[u.k++ % probes.length][0] : undefined;
-      const requested = this.material != null;
+      const requested = this.material != null && this.requestGate?.(u) !== false;
       u.out = undefined; u.practiceOut = undefined;
       if (requested) {
         execution.requestAttempted++;
@@ -109,7 +109,7 @@ export class DynamicSwarm extends LiveSwarm {
       }
     }
     for (let i = 0; i + 1 < fired.length; i++) {                 // MEET by the first unit's dimension
-      const a = fired[i], b = fired[i + 1]; if (a.out === undefined || a.kind === b.kind) continue;
+      const a = fired[i], b = fired[i + 1]; if (a.out === undefined || a.kind === b.kind || this.requestGate?.(a) === false || this.requestGate?.(b) === false) continue;
       const m = this.meet(a, b); m > 0 ? pull++ : m < 0 ? push++ : contact++;
       if (m > 0) {
         const key = a.kind + ">" + b.kind;
